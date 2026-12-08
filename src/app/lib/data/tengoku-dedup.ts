@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import seed from "./tengoku-dedup-seed.json";
 import { listData, RAW } from "./tengoku-live-count";
+import { readGitHub } from "../github-read";
 import { collectTrusted, countAlreadyTrusted, TrustedTokens } from "./tengoku-dedup-core";
 
 // Counts, per library, the tentative records of theorems the tree already trusts (tengoku-dedup-core.ts says which, one tentative
@@ -18,7 +19,7 @@ export interface AlreadyTrusted {
 const BUDGET_MS = 45_000;
 
 async function* body(url: string): AsyncGenerator<Uint8Array> {
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await readGitHub(url, { cache: "no-store" }); // anonymous first, the token if the tree is hidden (github-read.ts)
   if (!res.ok || !res.body) throw new Error(`${url} ${res.status}`);
   const reader = res.body.getReader();
   for (;;) {
