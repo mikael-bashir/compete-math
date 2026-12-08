@@ -12,6 +12,8 @@ import SessionProviderWrapper from "./lib/components/auth/session-provider-wrapp
 import { Toaster } from "@/components/ui/sonner"
 import { Suspense } from "react"
 import { Analytics } from "@vercel/analytics/next"
+import { isOrgHidden } from "./lib/org-status"
+import { OrgStatusProvider } from "./lib/components/org-status-context"
 import "katex/dist/katex.min.css"
 // import Metadata  from "next";
 
@@ -73,7 +75,8 @@ export default async function RootLayout({
 
   // Resolve the session on the server so SessionProvider starts already
   // authenticated — no client loading→auth flip (greeting/nav flicker).
-  const session = await auth()
+  // and whether GitHub is hiding the organisation (cached ten minutes): the notices of org-notice.tsx read it
+  const [session, orgHidden] = await Promise.all([auth(), isOrgHidden()])
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -93,6 +96,7 @@ export default async function RootLayout({
 
         <Suspense fallback={<div>Loading...</div>}>
           <SessionProviderWrapper session={session}>
+            <OrgStatusProvider hidden={orgHidden}>
             <UserDisplayer2 />
             <div className="overflow-hidden">{children}</div>
 
@@ -103,6 +107,7 @@ export default async function RootLayout({
 
             {/* Vercel Analytics */}
             <Analytics />
+            </OrgStatusProvider>
           </SessionProviderWrapper>
         </Suspense>
       </body>

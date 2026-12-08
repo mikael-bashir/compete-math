@@ -1,15 +1,20 @@
-import { EyeOff } from "lucide-react";
-import { ORG_HIDDEN, isOrgUrl } from "@/app/lib/constants/site";
+"use client";
 
-// What a visitor sees while GitHub has the CompeteMath organisation flagged and hidden (ORG_HIDDEN in constants/site.ts): a banner at
-// the top of each research page, and a small note beside every link into the organisation, since each of those opens a 404 for now.
-// No hooks, so server and client components can both render them. All of it renders nothing once ORG_HIDDEN is false.
+import { EyeOff } from "lucide-react";
+import { isOrgUrl } from "@/app/lib/constants/site";
+import { useOrgHidden } from "./org-status-context";
+
+// What a visitor sees while GitHub has the CompeteMath organisation flagged and hidden: a banner at the top of each research page, and
+// a small note beside every link into the organisation, since each of those opens a 404 for now. Whether they show is GitHub's own
+// answer, checked every ten minutes (lib/org-status.ts) and passed down by the root layout, so they go away on their own once the
+// organisation is public again. Client components, so pages and client components alike can render them.
 
 const WHY = "GitHub has flagged the CompeteMath organisation, so it is hidden from public view for now. We are working to make it available again.";
 
 /** The banner for a page about one of the organisation's repositories. `repo` names it in the text. */
 export function OrgHiddenBanner({ repo, className = "" }: { repo?: string; className?: string }) {
-  if (!ORG_HIDDEN) return null;
+  const hidden = useOrgHidden();
+  if (!hidden) return null;
   return (
     <div
       role="status"
@@ -40,7 +45,8 @@ export function OrgHiddenBanner({ repo, className = "" }: { repo?: string; class
 
 /** The note beside a link into the organisation. */
 export function OrgHiddenNote() {
-  if (!ORG_HIDDEN) return null;
+  const hidden = useOrgHidden();
+  if (!hidden) return null;
   return (
     <span
       title={WHY}
@@ -55,7 +61,8 @@ export function OrgHiddenNote() {
 
 /** A line under something that does not work while the organisation is hidden, such as a command that downloads from it. */
 export function OrgHiddenCaveat({ children }: { children: React.ReactNode }) {
-  if (!ORG_HIDDEN) return null;
+  const hidden = useOrgHidden();
+  if (!hidden) return null;
   return (
     <p className="not-prose mt-2 mb-0 flex items-start gap-1.5 text-xs leading-relaxed text-amber-300!">
       <EyeOff aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0" />
