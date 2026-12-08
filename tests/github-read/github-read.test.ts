@@ -158,3 +158,31 @@ test("a refused answer handed back as one branch of a tee (as Next's fetch does)
   assert.notEqual(res2, "hung");
   assert.equal(await (res2 as Response).text(), "anonymous");
 });
+
+test("when the token's read fails too, the server log says why, and never shows the token", async () => {
+  const logged: string[] = [];
+  const warn = console.warn;
+  console.warn = (...a: unknown[]) => void logged.push(a.join(" "));
+  try {
+    const limited = async (url: string) =>
+      url.startsWith("https://api.github.com/")
+        ? new Response("no", { status: 403, headers: { "x-ratelimit-remaining": "0" } })
+        : new Response("no", { status: 404 });
+    await readGitHub(RAW, {}, { token: "secret-token-value", fetch: limited });
+    const throws = async (url: string) => {
+      if (url.startsWith("https://api.github.com/")) throw new Error("connect ETIMEDOUT");
+      return new Response("no", { status: 404 });
+    };
+    await readGitHub(RAW, {}, { token: "secret-token-value", fetch: throws });
+    await readGitHub(RAW, {}, { token: "secret-token-value", fetch: async () => new Response("ok") }); // served anonymously: nothing to say
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(logged.length, 2);
+  assert.match(logged[0], /contents\/Tengoku\/Algebra\/Group\/Semigroup\.lean 403, 0 requests left this hour/);
+  assert.match(logged[1], /failed: connect ETIMEDOUT/);
+  for (const line of logged) {
+    assert.doesNotMatch(line, /secret-token-value/);
+    assert.doesNotMatch(line, /\?ref=/);
+  }
+});
