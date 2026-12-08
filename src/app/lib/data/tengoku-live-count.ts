@@ -32,8 +32,9 @@ function headers(token?: string): Record<string, string> {
   return h;
 }
 
-// A token lifts the 60-requests-an-hour limit that Vercel's shared addresses hit. The repo is public, so a token that GitHub refuses
-// (expired, restricted to other repos) must not break the count: the same call is retried without it.
+// A token lifts the 60-requests-an-hour limit that Vercel's shared addresses hit, so the listing calls send it first. A token that GitHub
+// refuses (expired, restricted to other repos) must not break the count while the repo is public: the same call is retried without it.
+// While GitHub hides the organisation (from 2026-12-08) only the token can read it, so the count then needs a token that can.
 const TOKEN = githubToken();
 
 export async function gh<T>(path: string): Promise<T> {
