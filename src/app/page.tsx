@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import HeroContent from "@/app/lib/components/landing/hero";
 import Link from "next/link";
 import { CONTACT_EMAIL, ORG_URL } from "@/app/lib/constants/site";
+import { OrgHiddenNote } from "@/app/lib/components/org-notice";
 
 const LINK = "underline underline-offset-4 decoration-amber-200/50 text-amber-200/90 hover:text-amber-100";
 
@@ -126,7 +127,7 @@ function StaticStories() {
             </div>
             <p className="text-lg text-gray-300 mt-4 max-w-xl mx-auto">
               CompeteMath was created to lower the barrier to solving challenges which actually matter in the real world. We welcome people of all backgrounds and skills to contribute, promising to never intentionally remove credits to your work. Join us by{" "}
-              <a href={ORG_URL} target="_blank" rel="noreferrer" className={LINK}>dropping a PR</a>,{" "}
+              <a href={ORG_URL} target="_blank" rel="noreferrer" className={LINK}>dropping a PR</a><OrgHiddenNote />,{" "}
               <Link href="/community" className={LINK}>sharing a problem you found interesting</Link>, or{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>suggesting an improvement</a> today.
             </p>

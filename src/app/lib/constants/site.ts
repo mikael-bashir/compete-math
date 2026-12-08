@@ -175,4 +175,26 @@ export const DONATE_URL = "https://buy.stripe.com/eVq6oGethg9na8B7WD0Jq00";
 export const GITHUB_URL = "https://github.com/mikael-bashir/compete-math";
 /** The public organisation: every open-source project we are working on. */
 export const ORG_URL = "https://github.com/competemath";
+/** The Leak services moved from mikael-bashir/leak-services into the organisation (GitHub redirects the old address). */
+export const LEAK_SERVICES_URL = `${ORG_URL}/leak-services`;
+
+/** GitHub flagged the organisation on 2026-12-08, which hides it and every repository in it from the public: a visitor's link
+ * to it opens GitHub's 404 page. While this is true the research pages carry
+ * `OrgHiddenBanner` and every link into the organisation carries `OrgHiddenNote` (src/app/lib/components/org-notice.tsx).
+ * Set it to false once GitHub restores the organisation and they all disappear together. */
+export const ORG_HIDDEN = true;
+
+/** Whether a link points into the organisation on GitHub: the organisation page, any of its repositories, or a raw file of one. */
+export function isOrgUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    const owner = u.pathname.split("/")[1]?.toLowerCase();
+    if (u.hostname === "github.com" || u.hostname === "www.github.com" || u.hostname === "raw.githubusercontent.com") return owner === "competemath";
+    if (u.hostname === "api.github.com") return /^\/(repos|orgs)\/competemath(\/|$)/i.test(u.pathname);
+    return false;
+  } catch {
+    return false;
+  }
+}
 export const CONTACT_EMAIL = "bashir.mikael@outlook.com";

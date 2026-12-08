@@ -3,6 +3,7 @@ import { Suspense, cache } from "react";
 import { after } from "next/server";
 import { SiGithub } from "react-icons/si";
 import { InfoPage } from "../lib/components/info-page";
+import { OrgHiddenBanner, OrgHiddenNote } from "../lib/components/org-notice";
 import { TengokuSearchBar } from "@/components/tengoku/search-bar";
 import { StatPill } from "@/components/tengoku/stat-pill";
 import { HistoryChart } from "@/components/tengoku/history-chart";
@@ -59,7 +60,8 @@ async function Pills() {
               Visit the{" "}
               <a href={TENGOKU_REPO} target="_blank" rel="noopener noreferrer">
                 Tengoku repository
-              </a>{" "}
+              </a>
+              <OrgHiddenNote />{" "}
               to see the full list of sources.
             </>
           }
@@ -87,6 +89,8 @@ export default function TengokuPage() {
 
   return (
     <InfoPage kicker="tengoku" title="Tengoku" logo="/logos/Tengoku.png">
+      <OrgHiddenBanner repo="Tengoku" />
+
       <section className="text-center">
         <p className="text-white/60! text-base leading-relaxed max-w-2xl mx-auto">
           Tengoku (天国 — &ldquo;heaven&rdquo;) is an open-source Lean&nbsp;4 formal
@@ -106,6 +110,7 @@ export default function TengokuPage() {
           <SiGithub className="h-3.5 w-3.5" />
           competemath/tengoku &rarr;
         </a>
+        <OrgHiddenNote />
       </section>
 
       <section>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import type { TengokuEntry } from '@/app/lib/data/tengoku';
 import { SquircleLoader } from './squircle-loader';
+import { OrgHiddenNoteFor } from '@/app/lib/components/org-notice';
 
 function StatusBadge({ status }: { status: TengokuEntry['status'] }) {
   if (status === 'trusted') {
@@ -82,6 +83,7 @@ function ProofPanel({ entry }: { entry: TengokuEntry }) {
           <a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-300/80 no-underline hover:text-emerald-300">
             Open the source &rarr;
           </a>
+          <OrgHiddenNoteFor href={entry.sourceUrl} />
         </p>
       )}
       {info && (
@@ -182,14 +184,17 @@ export function TengokuResultsList({
                 {entry.compatibleToolchains.length === 1 ? '' : 's'}
               </span>
             )}
-            <a
-              href={entry.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-auto font-code text-[10px] text-emerald-300/80 no-underline hover:text-emerald-300"
-            >
-              source &rarr;
-            </a>
+            <span className="ml-auto inline-flex items-center">
+              <a
+                href={entry.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-code text-[10px] text-emerald-300/80 no-underline hover:text-emerald-300"
+              >
+                source &rarr;
+              </a>
+              <OrgHiddenNoteFor href={entry.sourceUrl} />
+            </span>
           </div>
           <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words font-code text-xs leading-relaxed text-white/60">
             {entry.statement}

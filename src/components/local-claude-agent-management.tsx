@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { OrgHiddenCaveat } from '@/app/lib/components/org-notice';
 import { addMcpServer, listMcpServers } from '@/lib/mcp/local-mcp-store';
 import {
   DEFAULT_LOCAL_CLAUDE_CONFIG,
@@ -71,7 +72,7 @@ function bridgeUnreachableMessage(bridgeUrl: string): string {
 // repository: builds a Leak IV image on the current Tengoku tree (with the
 // tree's published build cache) and starts it as a container on the chosen
 // port. The port is remembered in this browser and drives the MCP URL below.
-const LEAK_IV_INSTALL_URL = 'https://raw.githubusercontent.com/mikael-bashir/leak-services/main/install-leak-iv.sh';
+const LEAK_IV_INSTALL_URL = 'https://raw.githubusercontent.com/competemath/leak-services/main/install-leak-iv.sh';
 const LEAK_IV_PORT_STORAGE_KEY = 'lca.leakIvPort';
 const LEAK_IV_DEFAULT_PORT = '7862';
 const leakIvCommand = (port: string) => `LEAK_IV_PORT='${port}' curl -fsSL ${LEAK_IV_INSTALL_URL} | bash`;
@@ -691,6 +692,10 @@ export function LocalClaudeAgentManagement({
                     {copiedLeakIv ? 'Copied' : 'Copy'}
                   </Button>
                 </div>
+                <OrgHiddenCaveat>
+                  This command downloads the installer from our GitHub organisation, which is hidden for now, so it will
+                  fail until GitHub makes the organisation available again.
+                </OrgHiddenCaveat>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-muted-foreground">MCP URL for this port:</span>
                   <code className="rounded bg-muted px-1.5 py-0.5">{leakIvMcpUrl(leakIvPort)}</code>

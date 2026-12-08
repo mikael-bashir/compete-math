@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoPage } from "../lib/components/info-page";
 import { ORG_URL } from "../lib/constants/site";
+import { OrgHiddenNote } from "../lib/components/org-notice";
 
 export const metadata: Metadata = {
   title: "Contribute",
@@ -28,12 +29,14 @@ export default function ContributePage() {
           We formally verify answers to problems using{" "}
           <a href="https://lean-lang.org" target="_blank" rel="noreferrer">Lean 4</a>,{" "}
           <a href="https://github.com/leanprover-community/mathlib4" target="_blank" rel="noreferrer">Mathlib</a>, and{" "}
-          <a href="https://github.com/competemath/tengoku" target="_blank" rel="noreferrer">Tengoku</a>.
+          <a href="https://github.com/competemath/tengoku" target="_blank" rel="noreferrer">Tengoku</a>
+          <OrgHiddenNote />.
           If you can produce high-quality Lean 4 proofs, think you can make an
           improvement to our services, or are genuinely curious about something and
           just want to talk, these are the most valuable contribution of all. Visit
           our{" "}
-          <a href={ORG_URL} target="_blank" rel="noreferrer">public organisation repository</a>{" "}
+          <a href={ORG_URL} target="_blank" rel="noreferrer">public organisation repository</a>
+          <OrgHiddenNote />{" "}
           to see what we are currently working on, or contact me directly using the
           mail icon in the footer.
         </p>

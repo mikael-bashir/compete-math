@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { CONTACT_EMAIL, ORG_URL } from "@/app/lib/constants/site"
+import { OrgHiddenNote } from "@/app/lib/components/org-notice"
 
 export const CHAPTER_LABELS = ["compete", "ambition", "knowledge", "passion"] as const
 
@@ -39,7 +40,7 @@ export const BEATS: Beat[] = [
         CompeteMath was created to lower the barrier to solving challenges which actually matter in
         the real world. We welcome people of all backgrounds and skills to contribute, promising to
         never intentionally remove credits to your work. Join us by{" "}
-        <a href={ORG_URL} target="_blank" rel="noreferrer" className={linkClass}>dropping a PR</a>,{" "}
+        <a href={ORG_URL} target="_blank" rel="noreferrer" className={linkClass}>dropping a PR</a><OrgHiddenNote />,{" "}
         <Link href="/community" className={linkClass}>sharing a problem you found interesting</Link>, or{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>suggesting an improvement</a> today.
       </>

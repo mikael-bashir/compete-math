@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiGithub } from "react-icons/si";
 import { InfoPage } from "../../lib/components/info-page";
+import { OrgHiddenBanner, OrgHiddenNote } from "../../lib/components/org-notice";
+import { LEAK_SERVICES_URL } from "../../lib/constants/site";
 import { SOURCES } from "./sources";
 
 export const metadata: Metadata = {
@@ -16,6 +18,8 @@ const EMISSARY = "https://github.com/competemath/emissary-archangel";
 export default function AboutTengokuPage() {
   return (
     <InfoPage kicker="tengoku" title="Tengoku" logo="/logos/Tengoku.png">
+      <OrgHiddenBanner repo="Tengoku" />
+
       <section>
         <p>
           Tengoku (天国) is one self-contained Lean 4 library. It was seeded from
@@ -29,7 +33,8 @@ export default function AboutTengokuPage() {
           This page is the full breakdown. The{" "}
           <a href={REPO} target="_blank" rel="noopener noreferrer">
             repository README
-          </a>{" "}
+          </a>
+          <OrgHiddenNote />{" "}
           is the quick start.
         </p>
       </section>
@@ -57,15 +62,15 @@ export default function AboutTengokuPage() {
             <a href={`${REPO}/blob/main/docs/api.md`} target="_blank" rel="noopener noreferrer">
               docs/api.md
             </a>
-            .
+            <OrgHiddenNote />.
           </li>
           <li>
             <strong>Self-serve services:</strong> proof states (Leak II) and
             verification (Leak IV), hosted or on your own machine:{" "}
-            <a href="https://github.com/mikael-bashir/leak-services" target="_blank" rel="noopener noreferrer">
-              github.com/mikael-bashir/leak-services
+            <a href={LEAK_SERVICES_URL} target="_blank" rel="noopener noreferrer">
+              github.com/competemath/leak-services
             </a>
-            . What each Leak harness does is on the{" "}
+            <OrgHiddenNote />. What each Leak harness does is on the{" "}
             <Link href="/about/leak">Leak page</Link>.
           </li>
         </ul>
@@ -126,7 +131,7 @@ export default function AboutTengokuPage() {
             <a href={EMISSARY} target="_blank" rel="noopener noreferrer">
               Emissary-Archangel
             </a>
-            : the original lived on another toolchain; this is the same claim
+            <OrgHiddenNote />: the original lived on another toolchain; this is the same claim
             restated and re-proved on Tengoku&rsquo;s, and it passed two gates —
             it compiles cleanly, and an independent entailment check confirms it
             proves at least as much as the original. Not yet in any module.
@@ -199,15 +204,15 @@ export default function AboutTengokuPage() {
           <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer">
             CONTRIBUTING.md
           </a>
-          ,{" "}
+          <OrgHiddenNote />,{" "}
           <a href={`${REPO}/blob/main/docs/testing.md`} target="_blank" rel="noopener noreferrer">
             how Tengoku is tested
           </a>
-          ,{" "}
+          <OrgHiddenNote />,{" "}
           <a href={`${REPO}/blob/main/docs/topups.md`} target="_blank" rel="noopener noreferrer">
             top-ups
           </a>
-          .
+          <OrgHiddenNote />.
         </p>
       </section>
 
@@ -312,6 +317,7 @@ export default function AboutTengokuPage() {
           >
             <SiGithub className="w-4 h-4" /> competemath/tengoku
           </a>
+          <OrgHiddenNote />
         </p>
       </section>
     </InfoPage>

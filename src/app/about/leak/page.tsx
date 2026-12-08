@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiGithub } from "react-icons/si";
 import { InfoPage } from "../../lib/components/info-page";
+import { OrgHiddenBanner, OrgHiddenNote } from "../../lib/components/org-notice";
+import { LEAK_SERVICES_URL } from "../../lib/constants/site";
 
 export const metadata: Metadata = {
   title: "What is Leak?",
@@ -10,11 +12,13 @@ export const metadata: Metadata = {
 };
 
 const MAIN_REPO = "https://github.com/mikael-bashir/nextjs-ai-chatbot";
-const SERVICES_REPO = "https://github.com/mikael-bashir/leak-services";
+const SERVICES_REPO = LEAK_SERVICES_URL;
 
 export default function AboutLeakPage() {
   return (
     <InfoPage kicker="leak" title="What is Leak?">
+      <OrgHiddenBanner repo="the Leak services" />
+
       <section>
         <p>
           Leak is the proving engine behind CompeteMath. When a problem here is
@@ -152,7 +156,7 @@ export default function AboutLeakPage() {
             <div className="flex items-center gap-3">
               <SiGithub className="h-5 w-5 text-white/70" />
               <div>
-                <div className="text-sm font-semibold text-white">mikael-bashir/leak-services</div>
+                <div className="text-sm font-semibold text-white">competemath/leak-services<OrgHiddenNote /></div>
                 <div className="text-xs text-white/50">Lean 4 MCP services, proof-state daemon, and search tooling.</div>
               </div>
             </div>

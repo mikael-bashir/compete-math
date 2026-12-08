@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoPage } from "../lib/components/info-page";
+import { OrgHiddenBanner, OrgHiddenNote } from "../lib/components/org-notice";
+import { LEAK_SERVICES_URL } from "../lib/constants/site";
 import { LocalClaudeAgentManagement } from "@/components/local-claude-agent-management";
 import { MCPServerManagement } from "@/components/mcp-server-management";
 import { ProverPlayground } from "@/components/prover/prover-playground";
 import { LeakAutoConnect } from "@/components/leak-auto-connect";
 import { LeakUniverse } from "@/components/universe/leak-universe";
 
-const SERVICES_REPO = "https://github.com/mikael-bashir/leak-services";
+const SERVICES_REPO = LEAK_SERVICES_URL;
 
 export const metadata: Metadata = {
   title: "Leak",
@@ -23,6 +25,8 @@ export const metadata: Metadata = {
 export default function LeakPage() {
   return (
     <InfoPage kicker="leak" title="Leak" logo="/logos/Leak.png">
+      <OrgHiddenBanner repo="the Leak services" />
+
       <section>
         <p className="mt-1 text-sm text-white/60">
           New to Leak?{" "}
@@ -42,7 +46,8 @@ export default function LeakPage() {
         </p>
         <p className="mt-3">
           Leak&rsquo;s main strength is the strength of its tools &mdash; see the{" "}
-          <a href={SERVICES_REPO} target="_blank" rel="noopener noreferrer">Leak services</a>.
+          <a href={SERVICES_REPO} target="_blank" rel="noopener noreferrer">Leak services</a>
+          <OrgHiddenNote />.
           Be sure to connect context-rich tools when using this harness for the
           best performance.
         </p>

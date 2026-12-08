@@ -34,13 +34,13 @@ export default function LRRPage() {
               &rarr; What is Leak? (Architecture &amp; Methodology)
             </Link>
             {/* <a 
-              href="https://github.com/mikael-bashir/leak-services" 
+              href="https://github.com/competemath/leak-services" 
               target="_blank" 
               rel="noreferrer"
               className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors no-underline"
             >
               <SiGithub className="h-4 w-4" />
-              <span>mikael-bashir/leak-services</span>
+              <span>competemath/leak-services</span>
             </a>
             <a 
               href="https://github.com/mikael-bashir/nextjs-ai-chatbot" 
