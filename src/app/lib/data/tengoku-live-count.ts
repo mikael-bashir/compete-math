@@ -5,6 +5,7 @@
 // cold start streams the roughly 280 MB of trusted, staging and intake files once. The result is cached by the callers (ISR).
 import { unstable_cache } from "next/cache";
 import { countNewlines, libraryOfFile, selectCounted, type TreeFile } from "./tengoku-live-count-core";
+import { githubToken, readGitHub } from "../github-read";
 
 const REPO = "competemath/tengoku";
 export const REF = process.env.TENGOKU_REF || "main";
@@ -31,9 +32,10 @@ function headers(token?: string): Record<string, string> {
   return h;
 }
 
-// A token lifts the 60-requests-an-hour limit that Vercel's shared addresses hit. The repo is public, so a token that GitHub refuses
-// (expired, restricted to other repos) must not break the count: the same call is retried without it.
-const TOKEN = process.env.TENGOKU_COUNT_TOKEN || process.env.GITHUB_TOKEN || "";
+// A token lifts the 60-requests-an-hour limit that Vercel's shared addresses hit, so the listing calls send it first. A token that GitHub
+// refuses (expired, restricted to other repos) must not break the count while the repo is public: the same call is retried without it.
+// While GitHub hides the organisation (from 2026-12-08) only the token can read it, so the count then needs a token that can.
+const TOKEN = githubToken();
 
 export async function gh<T>(path: string): Promise<T> {
   const call = (token?: string) => fetch(`${API}${path}`, { headers: headers(token), next: { revalidate: LISTING_REVALIDATE_SECONDS } });
@@ -58,7 +60,8 @@ export async function listData(): Promise<{ commit: string; files: TreeFile[] }>
 }
 
 export async function streamCount(url: string): Promise<number> {
-  const res = await fetch(url, { cache: "no-store" }); // a 50 MB body does not fit Next's fetch cache; the count is what gets cached
+  // a 50 MB body does not fit Next's fetch cache; the count is what gets cached. Anonymous first, the token if the tree is hidden (github-read.ts).
+  const res = await readGitHub(url, { cache: "no-store" });
   if (!res.ok || !res.body) throw new Error(`${url} ${res.status}`);
   const reader = res.body.getReader();
   let n = 0;

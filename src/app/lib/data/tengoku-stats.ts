@@ -4,6 +4,7 @@
 // by scripts/stats.py, but only when someone promotes) is what the pills use if the live count fails. The old cached-table path is only
 // a last fallback.
 import { getTengokuStats, type TengokuStats } from "./tengoku";
+import { readGitHub } from "../github-read";
 
 export const STATS_URL = "https://raw.githubusercontent.com/competemath/tengoku/main/data/stats.json";
 export const STATS_REVALIDATE_SECONDS = 600;
@@ -108,7 +109,7 @@ export function parseFullStats(raw: unknown): FullTreeStats {
 }
 
 export async function getTreeStatsFull(): Promise<FullTreeStats> {
-  const res = await fetch(STATS_URL, { next: { revalidate: STATS_REVALIDATE_SECONDS } });
+  const res = await readGitHub(STATS_URL, { next: { revalidate: STATS_REVALIDATE_SECONDS } }); // anonymous first, then the token (github-read.ts)
   if (!res.ok) throw new Error(`stats.json ${res.status}`);
   const base = parseFullStats(await res.json());
   try {
