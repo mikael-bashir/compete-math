@@ -52,6 +52,12 @@ function discard(res: Response): void {
   res.body?.cancel().catch(() => {});
 }
 
+/** Say in the server log that the token's read did not work either, and why (never the token): the caller only sees the anonymous
+ * answer, so without this a token that lacks access or has run out of requests looks exactly like a file that does not exist. */
+function refused(target: string, why: string): void {
+  console.warn(`[github-read] the token's read of ${target.split("?")[0]} ${why}`);
+}
+
 /** `fetch(url, init)` for a file or API call on GitHub. When GitHub refuses the anonymous read and a token is configured, the read is
  * made again with the token (see the top of this file), and that answer is returned if it succeeds. Otherwise, including when the
  * second read fails or throws, the anonymous answer is returned, so a caller sees exactly what it saw before. */
@@ -69,10 +75,13 @@ export async function readGitHub(url: string, init: RequestInit = {}, opts: { to
   let second: Response;
   try {
     second = await call(target, { ...init, headers });
-  } catch {
+  } catch (e) {
+    refused(target, `failed: ${(e as Error).message}`);
     return first;
   }
   if (!second.ok) {
+    const left = second.headers.get("x-ratelimit-remaining");
+    refused(target, `${second.status}${left === null ? "" : `, ${left} requests left this hour`}`);
     discard(second);
     return first;
   }
