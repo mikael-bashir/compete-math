@@ -178,11 +178,9 @@ export const ORG_URL = "https://github.com/competemath";
 /** The Leak services moved from mikael-bashir/leak-services into the organisation (GitHub redirects the old address). */
 export const LEAK_SERVICES_URL = `${ORG_URL}/leak-services`;
 
-/** GitHub flagged the organisation on 2026-12-08, which hides it and every repository in it from the public: a visitor's link
- * to it opens GitHub's 404 page. While this is true the research pages carry
- * `OrgHiddenBanner` and every link into the organisation carries `OrgHiddenNote` (src/app/lib/components/org-notice.tsx).
- * Set it to false once GitHub restores the organisation and they all disappear together. */
-export const ORG_HIDDEN = true;
+/* GitHub flagged the organisation on 2026-12-08, which hides it and every repository in it from the public: a visitor's link to it
+ * opens GitHub's 404 page. While GitHub says so, the research pages carry `OrgHiddenBanner` and every link into the organisation
+ * carries `OrgHiddenNote` (src/app/lib/components/org-notice.tsx); they go away on their own once it is public (lib/org-status.ts). */
 
 /** Whether a link points into the organisation on GitHub: the organisation page, any of its repositories, or a raw file of one. */
 export function isOrgUrl(url: string | null | undefined): boolean {
