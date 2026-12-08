@@ -45,6 +45,13 @@ function withToken(url: string): string | null {
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** Let go of a response that will not be read, without waiting. Next hands back one branch of a tee'd body (cloneResponse, for its
+ * fetch cache and deduplication), and cancelling one branch of a tee settles only once the other is cancelled too, which may be
+ * never: awaiting it hung every production build that read through the token (2026-12-08, /api/tengoku/stats and /libraries). */
+function discard(res: Response): void {
+  res.body?.cancel().catch(() => {});
+}
+
 /** `fetch(url, init)` for a file or API call on GitHub. When GitHub refuses the anonymous read and a token is configured, the read is
  * made again with the token (see the top of this file), and that answer is returned if it succeeds. Otherwise, including when the
  * second read fails or throws, the anonymous answer is returned, so a caller sees exactly what it saw before. */
@@ -66,9 +73,9 @@ export async function readGitHub(url: string, init: RequestInit = {}, opts: { to
     return first;
   }
   if (!second.ok) {
-    await second.body?.cancel().catch(() => {});
+    discard(second);
     return first;
   }
-  await first.body?.cancel().catch(() => {});
+  discard(first);
   return second;
 }
