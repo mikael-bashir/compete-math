@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { RANGES, place, windowPoints, yieldOf, type DayPoint, type RangeKey } from "@/app/lib/data/tengoku-history-core";
 import { YieldHint } from "./yield-hint";
+import { OrgHiddenNote } from "@/app/lib/components/org-notice";
 
 const W = 600;
 const H = 140;
@@ -266,7 +267,7 @@ export function HistoryChart({ points, today }: { points: DayPoint[]; today: str
             <a href="https://github.com/competemath/tengoku" target="_blank" rel="noopener noreferrer" className="text-emerald-300/70 hover:text-emerald-300">
               Tengoku repository
             </a>
-            . We count those lines. Nobody types the numbers in.
+            <OrgHiddenNote />. We count those lines. Nobody types the numbers in.
           </p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
