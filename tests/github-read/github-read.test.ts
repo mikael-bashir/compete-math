@@ -137,3 +137,24 @@ test("the token is read from TENGOKU_COUNT_TOKEN, then GITHUB_TOKEN", async () =
     else process.env.GITHUB_TOKEN = saved.b;
   }
 });
+
+test("a refused answer handed back as one branch of a tee (as Next's fetch does) does not hang the read", async () => {
+  const kept: ReadableStream[] = [];
+  const teed = (status: number, body: string) => {
+    const [mine, theirs] = new Response(body).body!.tee();
+    kept.push(theirs); // Next keeps the other branch for its cache and never reads it here
+    return new Response(mine, { status });
+  };
+  const answers = [teed(404, "anonymous"), teed(200, "with the token")];
+  const fetch = async () => answers.shift()!;
+  const timeout = new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 2000).unref());
+  const res = await Promise.race([readGitHub(RAW, {}, { token: "t", fetch }), timeout]);
+  assert.notEqual(res, "hung");
+  assert.equal(await (res as Response).text(), "with the token");
+
+  const refused = [teed(404, "anonymous"), teed(404, "with the token")];
+  const fetch2 = async () => refused.shift()!;
+  const res2 = await Promise.race([readGitHub(RAW, {}, { token: "t", fetch: fetch2 }), timeout]);
+  assert.notEqual(res2, "hung");
+  assert.equal(await (res2 as Response).text(), "anonymous");
+});
