@@ -182,7 +182,7 @@ export const LEAK_SERVICES_URL = `${ORG_URL}/leak-services`;
  * to it opens GitHub's 404 page. While this is true the research pages carry
  * `OrgHiddenBanner` and every link into the organisation carries `OrgHiddenNote` (src/app/lib/components/org-notice.tsx).
  * Set it to false once GitHub restores the organisation and they all disappear together. */
-export const ORG_HIDDEN = true;
+export const ORG_HIDDEN = false;
 
 /** Whether a link points into the organisation on GitHub: the organisation page, any of its repositories, or a raw file of one. */
 export function isOrgUrl(url: string | null | undefined): boolean {
