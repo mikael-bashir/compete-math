@@ -23,7 +23,7 @@ RUN exe="$(find build -maxdepth 2 -type f -name vampire -perm -u+x | head -n 1)"
 
 # Debian 13 (glibc 2.41), not 12: the z3-solver wheel for linux/arm64 is tagged manylinux_2_38 and bookworm's glibc is 2.36, so on bookworm pip
 # falls back to compiling Z3 and fails. Vampire is built on bookworm (older glibc and libstdc++) and runs here, since a newer libc runs older binaries.
-FROM python:3.12-slim-trixie
+FROM python:3.15.3-slim-trixie
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 VAMPIRE_BIN=/opt/vampire/bin/vampire
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 zlib1g && rm -rf /var/lib/apt/lists/*
