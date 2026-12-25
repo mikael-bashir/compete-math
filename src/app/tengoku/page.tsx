@@ -11,6 +11,10 @@ import { ChartSkeleton, PillsSkeleton } from "@/components/tengoku/skeletons";
 import { getTreeStats } from "@/app/lib/data/tengoku-stats";
 import { getDailyCounts, logTodayIfMissing } from "@/app/lib/data/tengoku-history";
 import { utcDay, type DayPoint } from "@/app/lib/data/tengoku-history-core";
+import { auth } from "@/app/(auth)/auth";
+import { isCannonMaintainer, isSignedInUser } from "@/app/lib/cannon/schema";
+import { CannonPanel } from "@/components/tengoku/cannon-panel";
+import { RequestSourceDialog } from "@/components/tengoku/request-source-dialog";
 
 export const metadata: Metadata = {
   title: "Tengoku",
@@ -84,6 +88,24 @@ async function History() {
   return <HistoryChart points={history} today={today} />;
 }
 
+async function CannonControls() {
+  const session = await auth().catch(() => null);
+  const signedIn = isSignedInUser(session);
+  const maintainer = isCannonMaintainer(session);
+  if (!signedIn && !maintainer) return null;
+
+  return (
+    <div className="not-prose mt-4 space-y-3">
+      {signedIn ? (
+        <div className="flex justify-center">
+          <RequestSourceDialog />
+        </div>
+      ) : null}
+      {maintainer ? <CannonPanel /> : null}
+    </div>
+  );
+}
+
 export default function TengokuPage() {
   after(() => logTodayIfMissing()); // the graph's own catch-up if the daily cron missed
 
@@ -111,6 +133,10 @@ export default function TengokuPage() {
           competemath/tengoku &rarr;
         </a>
         <OrgHiddenNote />
+
+        <Suspense fallback={null}>
+          <CannonControls />
+        </Suspense>
       </section>
 
       <section>
