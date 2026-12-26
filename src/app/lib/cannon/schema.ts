@@ -85,6 +85,9 @@ const COMMIT_HEX_RE = /^[0-9a-f]{40}$/;
 const LEAN_MODULE_RE = /^[A-Za-z_«][A-Za-z0-9_.'«»]*$/;
 const LEAN_ROOT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const SAFE_SUBDIR_RE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
+const GITHUB_REPO_URL_RE = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const GITHUB_COMPARE_URL_RE =
+  /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/compare\/[0-9a-f]{7,40}\.{2,3}[0-9a-f]{7,40}$/;
 
 export const sourceOptionsSchema = z
   .object({
@@ -171,6 +174,66 @@ export type SelfBumpEntry = z.infer<typeof selfBumpEntrySchema>;
 export type SourceEntry = z.infer<typeof sourceEntrySchema>;
 export type IntakeConfig = z.infer<typeof intakeConfigReadSchema>;
 
+export const sourceUpdateInfoSchema = z
+  .object({
+    key: z.string().regex(SOURCE_KEY_RE),
+    label: z.string().min(1).max(160),
+    repo: z.string().regex(GITHUB_REPO_URL_RE),
+    registered_commit: z.string().regex(COMMIT_HEX_RE),
+    latest_commit: z.string().regex(COMMIT_HEX_RE),
+    commits_ahead: z.number().int().min(1),
+    files_changed: z.number().int().min(0),
+    lean_files_changed: z.number().int().min(0),
+    lean_additions: z.number().int().min(0),
+    lean_deletions: z.number().int().min(0),
+    registered_toolchain: z.string().max(120).nullable().optional(),
+    latest_toolchain: z.string().max(120).nullable().optional(),
+    toolchain_changed: z.boolean().default(false),
+    current_theorems: z.number().int().min(0).nullable().optional(),
+    latest_theorems: z.number().int().min(0),
+    theorem_delta: z.number().int().nullable().optional(),
+    sorry_declarations: z.number().int().min(0),
+    sorry_ratio: z.number().min(0).max(1),
+    lean_files: z.number().int().min(0),
+    licence: z.string().max(64).nullable().optional(),
+    roots: z.array(z.string().min(1).max(120)).max(256).default([]),
+    subdir: z.string().max(120).nullable().optional(),
+    stars: z.number().int().min(0).default(0),
+    pushed_at: z.string().max(64).nullable().optional(),
+    scan_mode: z.enum(["archive", "tree", "github_tree"]).default("archive"),
+    sampled_files: z.number().int().min(0).nullable().optional(),
+    in_tengoku_main: z.boolean().default(false),
+    meets_criteria: z.boolean(),
+    reasons: z.array(z.string().min(1).max(200)).max(10),
+    compare_url: z.string().regex(GITHUB_COMPARE_URL_RE).nullable().optional(),
+    checked_at: z.string().max(64).nullable().optional(),
+  })
+  .strict();
+
+export const updatesCatalogReadSchema = z
+  .object({
+    version: z.literal(1),
+    generated_at: z.string().min(1).max(64),
+    updates: z.record(z.string().regex(SOURCE_KEY_RE), sourceUpdateInfoSchema),
+  })
+  .strict();
+
+export const proposeSourceUpdateInputSchema = z
+  .object({
+    key: z.string().trim().regex(SOURCE_KEY_RE, "Invalid source key"),
+    targetCommit: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(COMMIT_HEX_RE, "targetCommit must be a 40-character hex SHA"),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export type SourceUpdateInfo = z.infer<typeof sourceUpdateInfoSchema>;
+export type UpdatesCatalog = z.infer<typeof updatesCatalogReadSchema>;
+export type ProposeSourceUpdateInput = z.infer<typeof proposeSourceUpdateInputSchema>;
+
 export interface RegisteredSourceInfo {
   key: string;
   label: string;
@@ -180,7 +243,12 @@ export interface RegisteredSourceInfo {
   roots: string[];
   subdir?: string;
   licence?: string;
+  /** True when the library has actually been processed into `tengoku` (`data/intake` or `data/trusted`). */
   inTengokuMain: boolean;
+  /** True when the key is registered in `competemath/tengoku/schemas/sources.json` (`corpora`). */
+  inTengokuRegistry?: boolean;
+  /** Significant, criteria-compliant upstream upgrade detected by OSINT for this registered commit. */
+  update?: SourceUpdateInfo;
 }
 
 /**
