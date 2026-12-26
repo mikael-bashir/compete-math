@@ -7,16 +7,20 @@ import {
   parseGitHubRepoUrl,
   parseRegistrationRequest,
   stripPrivilegedCannonFields,
+  updatesCatalogReadSchema,
   validateCannonConfigSubmission,
   type IntakeConfig,
   type RegisteredSourceInfo,
+  type SourceUpdateInfo,
 } from "../../src/app/lib/cannon/schema";
 import {
   checkRegistrationRateLimit,
+  fetchCannonDashboardState,
   inspectCandidateLibraryRepo,
   mintGitHubAppJwt,
   openDeadDropConfigPr,
   openRegistrationRequestPr,
+  openSourceUpdatePr,
   type CounterStore,
 } from "../../src/app/lib/cannon/github";
 import {
@@ -24,6 +28,7 @@ import {
   handlePostCannonConfig,
 } from "../../src/app/api/tengoku/cannon/config/route";
 import { handlePostRegisterRequest } from "../../src/app/api/tengoku/cannon/register-request/route";
+import { handlePostProposeUpdate } from "../../src/app/api/tengoku/cannon/propose-update/route";
 
 const FLT_COMMIT = "aa2d8b34692b16c70f699536de0d8e75b9a3e9ef";
 
@@ -499,4 +504,291 @@ test("GitHub App client & repo inspector: scopes installation tokens to dead-dro
     },
   });
   assert.equal(regPr.ok, true);
+});
+
+const SAMPLE_UPDATE_COMMIT = "bb3e9c45703c27d810700647ef1e9f86c0b4fa00";
+
+const SAMPLE_UPDATE: SourceUpdateInfo = {
+  key: "flt-anthropic",
+  label: "flt-anthropic",
+  repo: "https://github.com/anthropics/fermats-last-theorem",
+  registered_commit: FLT_COMMIT,
+  latest_commit: SAMPLE_UPDATE_COMMIT,
+  commits_ahead: 45,
+  files_changed: 18,
+  lean_files_changed: 14,
+  lean_additions: 1420,
+  lean_deletions: 110,
+  registered_toolchain: "leanprover/lean4:v4.33.0",
+  latest_toolchain: "leanprover/lean4:v4.34.0",
+  toolchain_changed: true,
+  current_theorems: 120,
+  latest_theorems: 210,
+  theorem_delta: 90,
+  sorry_declarations: 0,
+  sorry_ratio: 0,
+  lean_files: 42,
+  licence: "Apache-2.0",
+  roots: ["Theorems", "Definitions"],
+  subdir: null,
+  stars: 820,
+  pushed_at: "2026-12-25T10:00:00Z",
+  scan_mode: "archive",
+  sampled_files: null,
+  in_tengoku_main: true,
+  meets_criteria: true,
+  reasons: ["45 commits ahead", "+1,420 Lean lines (14 files)", "+90 proved theorems (120 → 210)"],
+  compare_url: `https://github.com/anthropics/fermats-last-theorem/compare/${FLT_COMMIT.slice(0, 12)}...${SAMPLE_UPDATE_COMMIT.slice(0, 12)}`,
+  checked_at: "2026-12-26T10:00:00+00:00",
+};
+
+test("fetchCannonDashboardState: resolves processed libraries from data/intake + data/trusted, parses corpora, and attaches matching updates", async () => {
+  const validCatalog = updatesCatalogReadSchema.parse({
+    version: 1,
+    generated_at: "2026-12-26T10:00:00+00:00",
+    updates: {
+      "flt-anthropic": SAMPLE_UPDATE,
+      // Stale commit entry must NOT attach
+      "processed-lib": {
+        ...SAMPLE_UPDATE,
+        key: "processed-lib",
+        label: "processed-lib",
+        repo: "https://github.com/org/processed-lib",
+        registered_commit: "9999999999999999999999999999999999999999",
+        compare_url: null,
+      },
+    },
+  });
+  assert.equal(Object.keys(validCatalog.updates).length, 2);
+
+  const state = await fetchCannonDashboardState({
+    fetchImpl: async (url) => {
+      if (url.endsWith("/dead-drop/main/intake.json")) {
+        return new Response(JSON.stringify(BASELINE_INTAKE), { status: 200 });
+      }
+      if (url.endsWith("/emissary-archangel/main/sources.json")) {
+        return new Response(
+          JSON.stringify({
+            sources: {
+              "flt-anthropic": {
+                label: "flt-anthropic",
+                repo: "https://github.com/anthropics/fermats-last-theorem",
+                commit: FLT_COMMIT,
+                toolchain: "leanprover/lean4:v4.33.0",
+                roots: ["Theorems", "Definitions"],
+                licence: "Apache-2.0",
+              },
+              "processed-lib": {
+                label: "Processed Lib",
+                repo: "https://github.com/org/processed-lib",
+                commit: "1111111111111111111111111111111111111111",
+                toolchain: "leanprover/lean4:v4.34.0",
+                roots: ["ProcessedLib"],
+                licence: "MIT",
+              },
+              "emissary-only-lib": {
+                label: "Emissary Only",
+                repo: "https://github.com/org/emissary-only-lib",
+                commit: "2222222222222222222222222222222222222222",
+                toolchain: "leanprover/lean4:v4.35.0",
+                roots: ["EmissaryOnly"],
+                licence: "Apache-2.0",
+              },
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/tengoku/main/schemas/sources.json")) {
+        return new Response(
+          JSON.stringify({
+            corpora: {
+              "flt-anthropic": { repo: "https://github.com/anthropics/fermats-last-theorem" },
+              "processed-lib": { repo: "https://github.com/org/processed-lib" },
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/tengoku/contents/data/intake")) {
+        return new Response(JSON.stringify([{ name: "processed-lib", type: "dir" }]), {
+          status: 200,
+        });
+      }
+      if (url.includes("/tengoku/contents/data/trusted")) {
+        return new Response(JSON.stringify([{ name: "mathlib-001.jsonl", type: "file" }]), {
+          status: 200,
+        });
+      }
+      if (url.endsWith("/dead-drop/main/updates.json")) {
+        return new Response(JSON.stringify(validCatalog), { status: 200 });
+      }
+      if (url.includes("/dead-drop/contents/ledger")) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (url.includes("/dead-drop/pulls")) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      throw new Error(`Unexpected dashboard fetch URL: ${url}`);
+    },
+  });
+
+  const byKey = new Map(state.registeredSources.map((s) => [s.key, s]));
+  assert.equal(state.updatesGeneratedAt, "2026-12-26T10:00:00+00:00");
+
+  // processed-lib is in data/intake AND corpora, stale update filtered out
+  assert.equal(byKey.get("processed-lib")?.inTengokuMain, true);
+  assert.equal(byKey.get("processed-lib")?.inTengokuRegistry, true);
+  assert.equal(byKey.get("processed-lib")?.update, undefined);
+
+  // flt-anthropic is in corpora, NOT in data/intake (unprocessed!), and has active update
+  assert.equal(byKey.get("flt-anthropic")?.inTengokuMain, false);
+  assert.equal(byKey.get("flt-anthropic")?.inTengokuRegistry, true);
+  assert.equal(byKey.get("flt-anthropic")?.update?.latest_commit, SAMPLE_UPDATE_COMMIT);
+
+  // emissary-only-lib is neither processed nor in tengoku/schemas/sources.json
+  assert.equal(byKey.get("emissary-only-lib")?.inTengokuMain, false);
+  assert.equal(byKey.get("emissary-only-lib")?.inTengokuRegistry, false);
+});
+
+test("propose-update route & openSourceUpdatePr: blocks non-maintainers (403), verifies target commit, and opens scoped emissary-archangel PR", async () => {
+  const nonMaintRes = await handlePostProposeUpdate(
+    new NextRequest("https://competemath.com/api/tengoku/cannon/propose-update", {
+      method: "POST",
+      body: JSON.stringify({ key: "flt-anthropic", targetCommit: SAMPLE_UPDATE_COMMIT }),
+    }),
+    {
+      getSession: async () => ({ user: { id: "u2", email: "user@example.com" } }),
+      env: { CANNON_ADMIN_EMAILS: "admin@competemath.com" },
+    },
+  );
+  assert.equal(nonMaintRes.status, 403);
+
+  let inspectedCommit: string | undefined;
+  const maintRes = await handlePostProposeUpdate(
+    new NextRequest("https://competemath.com/api/tengoku/cannon/propose-update", {
+      method: "POST",
+      body: JSON.stringify({
+        key: "flt-anthropic",
+        targetCommit: SAMPLE_UPDATE_COMMIT,
+        note: "Upgrade to v4.34 with +90 theorems",
+      }),
+    }),
+    {
+      getSession: async () => ({
+        user: { id: "u1", email: "admin@competemath.com", username: "mikael-bashir" },
+      }),
+      env: { CANNON_ADMIN_EMAILS: "admin@competemath.com" },
+      loadState: async () => ({
+        intake: BASELINE_INTAKE,
+        registeredSources: [{ ...SAMPLE_REGISTERED, update: SAMPLE_UPDATE }],
+        ledger: {},
+        openPrs: [],
+      }),
+      inspectRepo: async (_req, opts) => {
+        inspectedCommit = opts?.targetCommit;
+        return {
+          ok: true,
+          inspected: {
+            repoUrl: SAMPLE_REGISTERED.repo,
+            commit: SAMPLE_UPDATE_COMMIT,
+            toolchain: "leanprover/lean4:v4.34.0",
+            spdxLicense: "Apache-2.0",
+            roots: SAMPLE_REGISTERED.roots,
+          },
+        };
+      },
+      openUpdatePr: async ({ sourceKey, inspected, updateMeta }) => {
+        assert.equal(sourceKey, "flt-anthropic");
+        assert.equal(inspected.commit, SAMPLE_UPDATE_COMMIT);
+        assert.equal(updateMeta?.commits_ahead, 45);
+        return {
+          ok: true,
+          prUrl: "https://github.com/competemath/emissary-archangel/pull/310",
+          prNumber: 310,
+          branch: "source-update/flt-anthropic-abc123",
+        };
+      },
+    },
+  );
+  assert.equal(maintRes.status, 201);
+  assert.equal(inspectedCommit, SAMPLE_UPDATE_COMMIT);
+
+  // Verify openSourceUpdatePr scopes installation token to emissary-archangel and updates sources.json commit
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const creds = { appId: "12345", installationId: "67890", privateKeyPem: pem };
+  const captured: {
+    sources?: Record<string, { commit?: string; toolchain?: string }>;
+  } = {};
+
+  const prRes = await openSourceUpdatePr({
+    sourceKey: "flt-anthropic",
+    previousCommit: FLT_COMMIT,
+    previousToolchain: "leanprover/lean4:v4.33.0",
+    inspected: {
+      repoUrl: SAMPLE_REGISTERED.repo,
+      commit: SAMPLE_UPDATE_COMMIT,
+      toolchain: "leanprover/lean4:v4.34.0",
+      spdxLicense: "Apache-2.0",
+      roots: SAMPLE_REGISTERED.roots,
+    },
+    updateMeta: SAMPLE_UPDATE,
+    actor: "mikael-bashir",
+    creds,
+    fetchImpl: async (url, init) => {
+      const method = init?.method ?? "GET";
+      if (url.endsWith("/access_tokens")) {
+        const b = JSON.parse(String(init?.body)) as { repositories?: string[] };
+        assert.deepEqual(b.repositories, ["emissary-archangel"]);
+        return new Response(JSON.stringify({ token: "ghs_upd" }), { status: 201 });
+      }
+      if (url.endsWith("/git/ref/heads/main")) {
+        return new Response(JSON.stringify({ object: { sha: FLT_COMMIT } }), { status: 200 });
+      }
+      if (url.includes("/contents/sources.json?ref=main")) {
+        const existing = Buffer.from(
+          JSON.stringify({
+            sources: {
+              "flt-anthropic": {
+                label: "flt-anthropic",
+                repo: SAMPLE_REGISTERED.repo,
+                commit: FLT_COMMIT,
+                toolchain: "leanprover/lean4:v4.33.0",
+                roots: SAMPLE_REGISTERED.roots,
+                licence: "Apache-2.0",
+              },
+            },
+          }),
+          "utf8",
+        ).toString("base64");
+        return new Response(JSON.stringify({ sha: "srcsha", content: existing }), { status: 200 });
+      }
+      if (url.endsWith("/git/refs") && method === "POST") {
+        return new Response(JSON.stringify({ ref: "ok" }), { status: 201 });
+      }
+      if (url.endsWith("/contents/sources.json") && method === "PUT") {
+        const payload = JSON.parse(String(init?.body)) as { content: string };
+        const decoded = JSON.parse(Buffer.from(payload.content, "base64").toString("utf8")) as {
+          sources: Record<string, { commit?: string; toolchain?: string }>;
+        };
+        captured.sources = decoded.sources;
+        return new Response(JSON.stringify({ commit: { sha: "c3" } }), { status: 200 });
+      }
+      if (url.endsWith("/pulls") && method === "POST") {
+        return new Response(
+          JSON.stringify({
+            html_url: "https://github.com/competemath/emissary-archangel/pull/311",
+            number: 311,
+          }),
+          { status: 201 },
+        );
+      }
+      throw new Error(`Unexpected update PR URL: ${method} ${url}`);
+    },
+  });
+
+  assert.equal(prRes.ok, true);
+  assert.equal(captured.sources?.["flt-anthropic"]?.commit, SAMPLE_UPDATE_COMMIT);
+  assert.equal(captured.sources?.["flt-anthropic"]?.toolchain, "leanprover/lean4:v4.34.0");
 });
