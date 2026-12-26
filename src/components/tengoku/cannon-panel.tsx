@@ -52,12 +52,33 @@ type UpdateFilter =
 type CatalogSort = "alpha" | "toolchain_desc" | "toolchain_asc";
 type UpdateSort = "theorems" | "lines" | "commits" | "alpha";
 
-const SAFE_GH_URL_RE = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/.*)?$/;
+const SAFE_GH_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/;
+const SAFE_HEX_SHA_RE = /^[0-9a-f]{7,40}$/;
 const PAGE_STEP = 40;
 
-function safeGitHubUrl(url?: string | null): string | null {
+function parseSafeGitHubRepo(url?: string | null): { owner: string; repo: string } | null {
   if (!url) return null;
-  return SAFE_GH_URL_RE.test(url) ? url : null;
+  const m = SAFE_GH_REPO_RE.exec(url);
+  if (!m) return null;
+  return { owner: m[1], repo: m[2] };
+}
+
+function buildSafeGitHubRepoHref(url?: string | null): string | null {
+  const parts = parseSafeGitHubRepo(url);
+  if (!parts) return null;
+  return `https://github.com/${encodeURIComponent(parts.owner)}/${encodeURIComponent(parts.repo)}`;
+}
+
+function buildSafeGitHubCompareHref(
+  repoUrl?: string | null,
+  fromSha?: string | null,
+  toSha?: string | null,
+): string | null {
+  const parts = parseSafeGitHubRepo(repoUrl);
+  const from = fromSha?.trim().toLowerCase() ?? "";
+  const to = toSha?.trim().toLowerCase() ?? "";
+  if (!parts || !SAFE_HEX_SHA_RE.test(from) || !SAFE_HEX_SHA_RE.test(to)) return null;
+  return `https://github.com/${encodeURIComponent(parts.owner)}/${encodeURIComponent(parts.repo)}/compare/${encodeURIComponent(from.slice(0, 12))}...${encodeURIComponent(to.slice(0, 12))}`;
 }
 
 function shortToolchain(tc?: string | null): string {
@@ -959,7 +980,7 @@ export function CannonPanel() {
                         const isStaged = Boolean(stagedEntry);
                         const isEnabled =
                           stagedEntry?.kind === "library" && stagedEntry.enabled;
-                        const repoHref = safeGitHubUrl(reg.repo);
+                        const repoHref = buildSafeGitHubRepoHref(reg.repo);
                         const led = state.ledger[reg.key];
 
                         return (
@@ -1258,10 +1279,11 @@ export function CannonPanel() {
                     <div className="space-y-3">
                       {filteredUpdates.map((reg) => {
                         const u = reg.update!;
-                        const repoHref = safeGitHubUrl(u.repo);
-                        const compareHref = safeGitHubUrl(
-                          u.compare_url ??
-                            `${u.repo}/compare/${u.registered_commit.slice(0, 12)}...${u.latest_commit.slice(0, 12)}`,
+                        const repoHref = buildSafeGitHubRepoHref(u.repo);
+                        const compareHref = buildSafeGitHubCompareHref(
+                          u.repo,
+                          u.registered_commit,
+                          u.latest_commit,
                         );
                         const openedPr = updatePrByKey[reg.key];
                         const cardErr = updateErrorByKey[reg.key];
@@ -1300,7 +1322,7 @@ export function CannonPanel() {
                                     <ShieldCheck className="size-2.5" />
                                     criteria ok
                                   </span>
-                                  {u.scan_mode === "github_tree" ? (
+                                  {u.scan_mode === "tree" || u.scan_mode === "github_tree" ? (
                                     <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[10px] text-white/60">
                                       sparse tree scan
                                     </span>
